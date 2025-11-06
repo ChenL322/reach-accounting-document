@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>凭证搜索</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        }
+        body {
+            width: 100%;
+            padding: 20px;
+            background-color: #f0f2f5;
+            overflow-x: hidden;
+        }
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* 结果区域 */
+        .result-area {
+            margin-bottom: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #e8f4f8 0%, #f0f8fb 100%);
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #dee2e6;
+            position: relative;
+        }
+        .result-icon {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 26px;
+            height: 26px;
+            fill: #4299e1;
+        }
+        .result-content {
+            text-align: center;
+            z-index: 1;
+        }
+        .result-title {
+            font-size: 14px;
+            color: #718096;
+            margin-bottom: 6px;
+        }
+        .result-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2d3748;
+            line-height: 1.4;
+            word-break: break-all;
+        }
+        .result-success .result-value {
+            color: #22c55e;
+        }
+        .result-error .result-value {
+            color: #ef4444;
+            font-size: 16px;
+        }
+
+        /* 搜索区域 */
+        .search-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .search-item {
+            flex: 1;
+            min-width: 120px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 15px;
+            color: #2d3748;
+            background-color: #ffffff;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        button:hover {
+            background-color: #3182ce;
+        }
+        button:disabled {
+            background-color: #a0aec0;
+            cursor: not-allowed;
+        }
+        .search-btn-icon {
+            width: 18px;
+            height: 18px;
+            fill: white;
+        }
+
+        /* 管理员上传区域（默认隐藏） */
+        .admin-section {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px dashed #e2e8f0;
+            display: none;
+        }
+        .admin-title {
+            font-size: 13px;
+            color: #718096;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .upload-area {
+            text-align: center;
+            padding: 18px;
+            border: 1px dashed #cbd5e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background-color: #fafafa;
+        }
+        .upload-area:hover {
+            border-color: #4299e1;
+            background-color: #f8f9fa;
+        }
+        .upload-area input {
+            display: none;
+        }
+        .upload-text {
+            color: #718096;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .upload-icon {
+            width: 18px;
+            height: 18px;
+            fill: #a0aec0;
+        }
+        .file-info {
+            text-align: center;
+            margin-top: 8px;
+            color: #718096;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+        .admin-toggle {
+            text-align: center;
+            margin-top: 10px;
+        }
+        .admin-toggle-btn {
+            background: none;
+            border: none;
+            color: #4299e1;
+            font-size: 12px;
+            padding: 5px;
+            cursor: pointer;
+        }
+        .password-input {
+            margin-top: 10px;
+            display: none;
+        }
+        .password-btn {
+            margin-top: 10px;
+            background-color: #64748b;
+        }
+        .password-btn:hover {
+            background-color: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>凭证搜索</h1>
+
+        <!-- 结果区域 -->
+        <div class="result-area" id="resultArea">
+            <svg class="result-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                <path d="M12 2L4 5v14l8 3 8-3V5l-8-3zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+            </svg>
+            <div class="result-content" id="initialResult">
+                <div class="result-title">搜索结果</div>
+                <div class="result-value">请选择年份、月份，并输入凭证号搜索</div>
+            </div>
+        </div>
+
+        <!-- 搜索条件区域 -->
+        <div class="search-group">
+            <div class="search-item">
+                <label for="year">年份</label>
+                <select id="year">
+                    <option value="">请选择年份</option>
+                    <!-- 脚本动态生成最近10年选项 -->
+                </select>
+            </div>
+            <div class="search-item">
+                <label for="month">月份</label>
+                <select id="month">
+                    <option value="">请选择月份</option>
+                    <option value="1">1月</option>
+                    <option value="2">2月</option>
+                    <option value="3">3月</option>
+                    <option value="4">4月</option>
+                    <option value="5">5月</option>
+                    <option value="6">6月</option>
+                    <option value="7">7月</option>
+                    <option value="8">8月</option>
+                    <option value="9">9月</option>
+                    <option value="10">10月</option>
+                    <option value="11">11月</option>
+                    <option value="12">12月</option>
+                </select>
+            </div>
+        </div>
+        <div class="search-item" style="margin-bottom: 20px;">
+            <label for="voucherNo">凭证号</label>
+            <input type="number" id="voucherNo" placeholder="例如：5" min="1">
+        </div>
+
+        <button id="searchBtn">
+            <svg class="search-btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+            </svg>
+            开始搜索
+        </button>
+
+        <!-- 管理员模式入口 -->
+        <div class="admin-toggle">
+            <button class="admin-toggle-btn" id="adminToggleBtn">管理员入口</button>
+            <div class="password-input" id="passwordInput">
+                <input type="password" id="adminPwd" placeholder="输入管理员密码">
+                <button class="password-btn" id="verifyPwdBtn">验证</button>
+            </div>
+        </div>
+
+        <!-- 管理员上传区域（默认隐藏） -->
+        <div class="admin-section" id="adminSection">
+            <div class="admin-title">更新凭证数据（管理员专用）</div>
+            <div class="upload-area" id="uploadArea">
+                <input type="file" id="excelFile" accept=".xlsx, .xls" />
+                <div class="upload-text">
+                    <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                        <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4H3v8h10V7h-1z"/>
+                        <path d="M13 8a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V8zM5 8a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V8z"/>
+                    </svg>
+                    选择新的Excel文件（.xlsx/.xls）
+                </div>
+            </div>
+            <div class="file-info" id="fileInfo">支持格式：.xlsx/.xls | 需包含字段：年份、月份、凭证号、列、柜、行</div>
+        </div>
+    </div>
+
+    <!-- 引入Excel解析库 -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        // 核心：内置存储的凭证数据（你上传后会自动更新这里）
+        let voucherData = [];
+        const currentYear = new Date().getFullYear();
+        const ADMIN_PASSWORD = "123456"; // 管理员密码，可自行修改
+
+        // DOM元素
+        const searchBtn = document.getElementById('searchBtn');
+        const resultArea = document.getElementById('resultArea');
+        const yearSelect = document.getElementById('year');
+        const monthSelect = document.getElementById('month');
+        const voucherNoInput = document.getElementById('voucherNo');
+        const adminToggleBtn = document.getElementById('adminToggleBtn');
+        const passwordInput = document.getElementById('passwordInput');
+        const verifyPwdBtn = document.getElementById('verifyPwdBtn');
+        const adminSection = document.getElementById('adminSection');
+        const uploadArea = document.getElementById('uploadArea');
+        const excelFile = document.getElementById('excelFile');
+        const fileInfo = document.getElementById('fileInfo');
+        const initialResult = document.getElementById('initialResult');
+
+        // 初始化年份下拉框（最近10年）
+        function initYearOptions() {
+            for (let i = 0; i < 10; i++) {
+                const year = currentYear - i;
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year + '年';
+                yearSelect.appendChild(option);
+            }
+        }
+        initYearOptions();
+
+        // 页面加载时，尝试读取已存储的数据（首次加载为空）
+        window.onload = function() {
+            const storedData = localStorage.getItem('voucherData');
+            if (storedData) {
+                voucherData = JSON.parse(storedData);
+                showResult('数据已加载完成，可直接搜索', 'success');
+            } else {
+                // 首次加载，提示管理员上传数据
+                if (localStorage.getItem('isAdmin') === 'true') {
+                    showResult('请上传凭证Excel数据', 'error');
+                }
+            }
+        };
+
+        // 管理员入口切换
+        adminToggleBtn.addEventListener('click', () => {
+            passwordInput.style.display = passwordInput.style.display === 'block' ? 'none' : 'block';
+        });
+
+        // 管理员密码验证
+        verifyPwdBtn.addEventListener('click', () => {
+            const pwd = document.getElementById('adminPwd').value;
+            if (pwd === ADMIN_PASSWORD) {
+                localStorage.setItem('isAdmin', 'true');
+                adminSection.style.display = 'block';
+                passwordInput.style.display = 'none';
+                showResult('管理员验证成功，可更新数据', 'success');
+            } else {
+                showResult('密码错误，无法进入管理员模式', 'error');
+            }
+        });
+
+        // 管理员上传Excel文件
+        uploadArea.addEventListener('click', () => {
+            excelFile.click();
+        });
+
+        excelFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // 验证文件类型
+            const fileType = file.name.split('.').pop().toLowerCase();
+            if (!['xlsx', 'xls'].includes(fileType)) {
+                showResult('错误：请上传.xlsx或.xls格式的Excel文件', 'error');
+                return;
+            }
+
+            // 显示文件名
+            const fileName = file.name.length > 20 ? file.name.substring(0, 20) + '...' : file.name;
+            fileInfo.textContent = `正在解析：${fileName} | 大小：${formatFileSize(file.size)}`;
+
+            // 解析Excel并存储
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    const newData = XLSX.utils.sheet_to_json(worksheet);
+
+                    // 验证数据格式
+                    const requiredFields = ['年份', '月份', '凭证号', '列', '柜', '行'];
+                    const hasAllFields = requiredFields.every(field => 
+                        newData.length > 0 && Object.keys(newData[0]).includes(field)
+                    );
+
+                    if (!hasAllFields) {
+                        showResult('错误：Excel文件缺少必要字段', 'error');
+                        return;
+                    }
+
+                    // 存储数据（所有用户都能读取）
+                    voucherData = newData;
+                    localStorage.setItem('voucherData', JSON.stringify(voucherData));
+                    showResult(`数据更新成功！共加载 ${voucherData.length} 条凭证记录`, 'success');
+                    fileInfo.textContent = `已更新：${fileName} | 共 ${voucherData.length} 条记录`;
+
+                } catch (error) {
+                    showResult(`解析失败：${error.message.substring(0, 30)}...`, 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // 搜索功能
+        searchBtn.addEventListener('click', () => {
+            const year = parseInt(yearSelect.value);
+            const month = parseInt(monthSelect.value);
+            const voucherNo = parseInt(voucherNoInput.value.trim());
+
+            // 验证输入
+            if (isNaN(year) || isNaN(month) || isNaN(voucherNo)) {
+                showResult('错误：请完整选择年份、月份，并输入凭证号', 'error');
+                return;
+            }
+
+            // 验证是否有数据
+            if (voucherData.length === 0) {
+                showResult('暂无凭证数据，请联系管理员上传', 'error');
+                return;
+            }
+
+            // 搜索匹配数据
+            const result = voucherData.find(item => 
+                item['年份'] === year && 
+                item['月份'] === month && 
+                item['凭证号'] === voucherNo
+            );
+
+            // 显示结果
+            if (result) {
+                const location = `${result['列']} · ${result['柜']} · ${result['行']}`;
+                showResult(`凭证位置：${location}`, 'success');
+            } else {
+                showResult(`未找到【${year}年${month}月-凭证号${voucherNo}】的匹配数据`, 'error');
+            }
+        });
+
+        // 显示结果函数
+        function showResult(text, type) {
+            initialResult.style.display = 'none';
+            resultArea.innerHTML = `
+                <svg class="result-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                    <path d="M12 2L4 5v14l8 3 8-3V5l-8-3zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                </svg>
+                <div class="result-content result-${type || 'error'}">
+                    <div class="result-title">${type === 'success' ? '搜索成功' : '提示信息'}</div>
+                    <div class="result-value">${text}</div>
+                </div>
+            `;
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+    </script>
+</body>
+</html>
